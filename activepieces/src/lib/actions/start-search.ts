@@ -81,7 +81,8 @@ export const startSearchAction = createAction({
     }),
     location: Property.ShortText({
       displayName: 'Location',
-      description: 'Where to search, e.g. "Austin, TX" or "Lyon, France".',
+      description:
+        'Where to search, e.g. "Austin, TX" or "Toronto, ON". Businesses in the EU, the EEA and the UK cannot be searched.',
       required: true,
     }),
     maxResults: Property.Number({

@@ -7,10 +7,10 @@ import { resolveApiKey } from './client';
 const AUTH_DESCRIPTION = `Connect your Live Map Leads account with an API key.
 
 1. Sign in at https://livemapleads.com and open **Account settings → API keys**.
-2. Create a key and copy it — it is shown only once.
+2. Create a key with **Full access** and copy it — it is shown only once. A **Read only** key works with the "New Search Completed" trigger but cannot start searches.
 3. Paste it below.
 
-The key acts on behalf of your account: it can start searches (which spend credits) and read your results. Keep it secret.`;
+The key acts on behalf of your account: a Full access key can start searches (which spend credits) and read your results. Keep it secret.`;
 
 export const liveMapLeadsAuth = PieceAuth.SecretText({
   displayName: 'API Key',

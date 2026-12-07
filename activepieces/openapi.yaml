@@ -96,6 +96,8 @@
 # WebhookTestEvent, which the API reference page shows as example answers).
 # 1.11.1 -> 1.11.2 at the Phase 41 close (documentation only: an UpdateWebhookRequest example,
 # so the reference page's example request sends a field instead of an empty body).
+# 1.11.2 -> 1.11.3 (documentation only: GeoArea says a ring needs 4 positions and an open
+# ring is closed).
 # No add-on description carries a price: each says what it is
 # charged for, and estimateSearch quotes the figures. The Billing section states the
 # only prices in the spec (1 credit a record; some add-ons half a credit).
@@ -103,7 +105,7 @@
 openapi: 3.1.0
 info:
   title: Live Map Leads API
-  version: "1.11.2"
+  version: "1.11.3"
   summary: Start local-business searches and collect their results programmatically.
   description: |
     Pull filtered local-business lists from map data and download them as CSV,
@@ -2168,7 +2170,9 @@ components:
           description: >
             GeoJSON coordinate array. For `Polygon`: an array of linear rings
             (each an array of [lng, lat] positions). For `MultiPolygon`: an array
-            of polygons.
+            of polygons. Each ring needs at least 4 positions. A ring whose last
+            position is not its first is closed by adding its first position at
+            the end, and the search runs on the closed ring.
           type: array
           items: {}
       additionalProperties: false
@@ -2607,14 +2611,56 @@ components:
       properties:
         code:
           type: string
-          enum: [search_failed, search_timed_out]
+          enum: [search_failed, search_timed_out, ai_daily_limit_reached]
           description: >
             `search_failed`: the search could not be completed. `search_timed_out`:
-            it ran longer than a search may run and was stopped. Either way it
+            it ran longer than a search may run and was stopped.
+            `ai_daily_limit_reached`: an AI app started the search, and the
+            account's daily limit on what AI apps may spend had no room for it, so
+            it never started; `details` carries the figures. Either way it
             delivered nothing and was not charged; you can start it again.
         message:
           type: string
           example: "The search could not be completed, so it delivered nothing and you were not charged for it. Start it again, or contact support if it keeps failing."
+        details:
+          $ref: "#/components/schemas/AiDailyLimitDetails"
+
+    AiDailyLimitDetails:
+      type: object
+      additionalProperties: false
+      required: [limitCredits, usedCredits, neededCredits, day, resetsAt]
+      description: >
+        Present only with `ai_daily_limit_reached`: the figures the daily limit
+        on AI apps refused the search with, as they stood when it was refused.
+        They do not change later.
+      properties:
+        limitCredits:
+          type: integer
+          minimum: 0
+          description: The daily limit on what AI apps may spend, in credits, that day.
+          example: 500
+        usedCredits:
+          type: integer
+          minimum: 0
+          description: >
+            Credits AI apps had already committed that day: charged, or held by
+            searches still running.
+          example: 480
+        neededCredits:
+          type: integer
+          minimum: 0
+          description: The most this search could have cost, in credits.
+          example: 60
+        day:
+          type: string
+          format: date
+          description: The UTC day the search was refused on.
+          example: "2026-06-12"
+        resetsAt:
+          type: string
+          format: date-time
+          description: When that day's limit reset (00:00 UTC the next day).
+          example: "2026-06-13T00:00:00.000Z"
 
     SearchHistory:
       type: object

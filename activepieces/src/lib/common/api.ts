@@ -54,11 +54,27 @@ function toApiError(errorBody: unknown, response: Response | undefined): LiveMap
   const status = response?.status ?? 0;
   const { code: bodyCode, message: bodyMessage } = readErrorBody(errorBody);
 
-  if (status === 401 || status === 403) {
+  if (status === 401) {
     return new LiveMapLeadsApiError(
       status,
       bodyCode ?? 'unauthorized',
       'Your API key was not accepted. Open your Live Map Leads account settings, check the key is correct and still active, then reconnect.',
+    );
+  }
+  // A 403 is a valid key that may not do this, never a bad key: reconnecting the same key
+  // would not help, so each code says what will.
+  if (status === 403 && bodyCode === 'forbidden') {
+    return new LiveMapLeadsApiError(
+      status,
+      bodyCode,
+      'This API key is read only, so it cannot start searches. In your Live Map Leads account settings, create a key with Full access, then reconnect with it.',
+    );
+  }
+  if (status === 403 && bodyCode === 'terms_not_accepted') {
+    return new LiveMapLeadsApiError(
+      status,
+      bodyCode,
+      'Your account needs to accept the updated Terms of Service before it can start searches. Sign in to Live Map Leads, accept them, then try again.',
     );
   }
   if (status === 429) {
