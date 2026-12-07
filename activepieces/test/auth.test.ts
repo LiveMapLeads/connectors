@@ -24,6 +24,16 @@ describe('liveMapLeadsAuth.validate', () => {
     expect(result.valid).toBe(false);
   });
 
+  it('rejects a key that cannot read searches (403) with the permission message, not "not accepted"', async () => {
+    stubFetch(() => ({
+      status: 403,
+      body: { error: 'forbidden', message: 'This API key does not have the searches:read permission this request needs.' },
+    }));
+    const result = await runValidate(TEST_KEY);
+    expect(result.valid).toBe(false);
+    expect((result as { error?: string }).error).toContain('permission to read your searches');
+  });
+
   it('does not reject a possibly-good key on a transient server error', async () => {
     stubFetch(() => ({ status: 503, body: { error: 'unavailable', message: 'temporary' } }));
     expect(await runValidate(TEST_KEY)).toEqual({ valid: true });

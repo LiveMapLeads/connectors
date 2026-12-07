@@ -80,6 +80,45 @@ describe('startSearch', () => {
     ).rejects.toMatchObject({ name: 'LiveMapLeadsApiError', status: 401, code: 'unauthorized' });
   });
 
+  it('tells a read-only key (403 forbidden) to use a Full access key, not that the key is invalid', async () => {
+    stubFetch(() => ({
+      status: 403,
+      body: { error: 'forbidden', message: 'This API key does not have the searches:write permission this request needs.' },
+    }));
+
+    const error = await startSearch(TEST_KEY, { searchStrings: ['x'], locationQuery: 'y' }, 'https://mock.test/api/v1').catch(
+      (e: unknown) => e,
+    );
+    expect(error).toMatchObject({ name: 'LiveMapLeadsApiError', status: 403, code: 'forbidden' });
+    expect((error as LiveMapLeadsApiError).message).toContain('Full access');
+    expect((error as LiveMapLeadsApiError).message).not.toContain('not accepted');
+  });
+
+  it('tells an account that has not accepted the Terms (403 terms_not_accepted) to accept them', async () => {
+    stubFetch(() => ({
+      status: 403,
+      body: { error: 'terms_not_accepted', message: 'The account holder has not accepted the current Terms of Service.' },
+    }));
+
+    const error = await startSearch(TEST_KEY, { searchStrings: ['x'], locationQuery: 'y' }, 'https://mock.test/api/v1').catch(
+      (e: unknown) => e,
+    );
+    expect(error).toMatchObject({ status: 403, code: 'terms_not_accepted' });
+    expect((error as LiveMapLeadsApiError).message).toContain('Terms of Service');
+    expect((error as LiveMapLeadsApiError).message).not.toContain('not accepted. Open');
+  });
+
+  it('passes through the API message for a start refusal it has no special copy for (409)', async () => {
+    stubFetch(() => ({
+      status: 409,
+      body: { error: 'too_many_running_searches', message: 'Three of your searches are already running.' },
+    }));
+
+    await expect(
+      startSearch(TEST_KEY, { searchStrings: ['x'], locationQuery: 'y' }, 'https://mock.test/api/v1'),
+    ).rejects.toMatchObject({ status: 409, code: 'too_many_running_searches', message: 'Three of your searches are already running.' });
+  });
+
   it('maps a 429 to a rate-limit error carrying the Retry-After hint', async () => {
     stubFetch(() => ({
       status: 429,
@@ -118,6 +157,18 @@ describe('startSearch', () => {
 });
 
 describe('listCompletedSearches', () => {
+  it('says a 403 forbidden on reading searches is a missing read permission, not a read-only key', async () => {
+    stubFetch(() => ({
+      status: 403,
+      body: { error: 'forbidden', message: 'This API key does not have the searches:read permission this request needs.' },
+    }));
+
+    const error = await listCompletedSearches(TEST_KEY, {}, 'https://mock.test/api/v1').catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: 'LiveMapLeadsApiError', status: 403, code: 'forbidden' });
+    expect((error as LiveMapLeadsApiError).message).toContain('permission to read your searches');
+    expect((error as LiveMapLeadsApiError).message).not.toContain('read only');
+  });
+
   it('requests status=completed with the default limit and no since on first poll', async () => {
     const requests = stubFetch(() => ({ status: 200, body: SAMPLE_LIST }));
 

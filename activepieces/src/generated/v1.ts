@@ -764,7 +764,7 @@ export interface components {
         GeoArea: {
             /** @enum {string} */
             type: "Polygon" | "MultiPolygon";
-            /** @description GeoJSON coordinate array. For `Polygon`: an array of linear rings (each an array of [lng, lat] positions). For `MultiPolygon`: an array of polygons. */
+            /** @description GeoJSON coordinate array. For `Polygon`: an array of linear rings (each an array of [lng, lat] positions). For `MultiPolygon`: an array of polygons. Each ring needs at least 4 positions. A ring whose last position is not its first is closed by adding its first position at the end, and the search runs on the closed ring. */
             coordinates: unknown[];
         };
         /**
@@ -995,12 +995,43 @@ export interface components {
         /** @description Why a search failed. Branch on `code`; `message` is for people. */
         SearchFailure: {
             /**
-             * @description `search_failed`: the search could not be completed. `search_timed_out`: it ran longer than a search may run and was stopped. Either way it delivered nothing and was not charged; you can start it again.
+             * @description `search_failed`: the search could not be completed. `search_timed_out`: it ran longer than a search may run and was stopped. `ai_daily_limit_reached`: an AI app started the search, and the account's daily limit on what AI apps may spend had no room for it, so it never started; `details` carries the figures. Either way it delivered nothing and was not charged; you can start it again.
              * @enum {string}
              */
-            code: "search_failed" | "search_timed_out";
+            code: "search_failed" | "search_timed_out" | "ai_daily_limit_reached";
             /** @example The search could not be completed, so it delivered nothing and you were not charged for it. Start it again, or contact support if it keeps failing. */
             message: string;
+            details?: components["schemas"]["AiDailyLimitDetails"];
+        };
+        /** @description Present only with `ai_daily_limit_reached`: the figures the daily limit on AI apps refused the search with, as they stood when it was refused. They do not change later. */
+        AiDailyLimitDetails: {
+            /**
+             * @description The daily limit on what AI apps may spend, in credits, that day.
+             * @example 500
+             */
+            limitCredits: number;
+            /**
+             * @description Credits AI apps had already committed that day: charged, or held by searches still running.
+             * @example 480
+             */
+            usedCredits: number;
+            /**
+             * @description The most this search could have cost, in credits.
+             * @example 60
+             */
+            neededCredits: number;
+            /**
+             * Format: date
+             * @description The UTC day the search was refused on.
+             * @example 2026-06-12
+             */
+            day: string;
+            /**
+             * Format: date-time
+             * @description When that day's limit reset (00:00 UTC the next day).
+             * @example 2026-06-13T00:00:00.000Z
+             */
+            resetsAt: string;
         };
         SearchHistory: {
             /** @description Searches, newest created first. */
