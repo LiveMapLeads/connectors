@@ -38,11 +38,10 @@ export async function pollCompletedSearches(
   // forward pagination — only `since` + `limit` (≤100) + `hasMore` — so if MORE than 100
   // searches completed since the last poll, the page is truncated to the newest 100 and the
   // older overflow is not emitted (the time cursor advances past them). This is the upstream
-  // API's documented, accepted polling residual ("rare for a single account") and is bounded
-  // to near-impossible here: an account runs at most three searches at once (each takes
-  // seconds to minutes), so >100 completing inside one poll interval cannot realistically
-  // occur. The
-  // instant (webhook) trigger upgrade removes the ceiling entirely. See README § Known limits.
+  // API's documented, accepted polling residual ("rare for a single account"). It needs more
+  // than 100 searches to finish between two polls, while an account may start at most 20
+  // searches a minute and run at most three at once. The instant (webhook) trigger upgrade
+  // removes the ceiling entirely. See README § Known limits.
   return page.data.map((search) => ({
     epochMilliSeconds: Date.parse(search.completedAt),
     data: search,

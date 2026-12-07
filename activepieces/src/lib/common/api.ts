@@ -50,7 +50,11 @@ function readErrorBody(body: unknown): { code?: string; message?: string } {
  * user can act on. Known statuses get tailored guidance; the API's own human `message` is
  * preferred for validation (400) errors, which are already specific and readable.
  */
-function toApiError(errorBody: unknown, response: Response | undefined): LiveMapLeadsApiError {
+function toApiError(
+  operation: 'start' | 'list',
+  errorBody: unknown,
+  response: Response | undefined,
+): LiveMapLeadsApiError {
   const status = response?.status ?? 0;
   const { code: bodyCode, message: bodyMessage } = readErrorBody(errorBody);
 
@@ -63,6 +67,13 @@ function toApiError(errorBody: unknown, response: Response | undefined): LiveMap
   }
   // A 403 is a valid key that may not do this, never a bad key: reconnecting the same key
   // would not help, so each code says what will.
+  if (status === 403 && bodyCode === 'forbidden' && operation === 'list') {
+    return new LiveMapLeadsApiError(
+      status,
+      bodyCode,
+      'This API key does not have permission to read your searches. In your Live Map Leads account settings, create a new key, then reconnect with it.',
+    );
+  }
   if (status === 403 && bodyCode === 'forbidden') {
     return new LiveMapLeadsApiError(
       status,
@@ -116,10 +127,10 @@ export async function startSearch(
   } catch {
     // fetch rejected (DNS / connection / abort) — openapi-fetch surfaces HTTP errors via
     // `error`, but transport failures throw, so convert them to the friendly network error.
-    throw toApiError(undefined, undefined);
+    throw toApiError('start', undefined, undefined);
   }
   if (result.data === undefined) {
-    throw toApiError(result.error, result.response);
+    throw toApiError('start', result.error, result.response);
   }
   return result.data;
 }
@@ -147,10 +158,10 @@ export async function listCompletedSearches(
       },
     });
   } catch {
-    throw toApiError(undefined, undefined);
+    throw toApiError('list', undefined, undefined);
   }
   if (result.data === undefined) {
-    throw toApiError(result.error, result.response);
+    throw toApiError('list', result.error, result.response);
   }
   return result.data;
 }

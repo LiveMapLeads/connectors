@@ -7,7 +7,8 @@ flows. Start a search and act on the results the moment they're ready.
 - **Trigger — New Search Completed** — fires when one of your searches finishes, with its
   record count, the credits charged, and ready-to-use download links (CSV, XLSX, JSON).
 - **Connection — API Key** — paste an API key from your Live Map Leads account settings.
-  Starting searches needs a **Full access** key; a **Read only** key works with the trigger alone.
+  Use a **Full access** key if you will start searches; a **Read only** key is enough for the
+  trigger alone.
 
 A search that delivered results but could not cover all of the requested area also fires the
 trigger, with `status: "incomplete"` and a `summary` that says why.
@@ -39,8 +40,9 @@ changes its trigger strategy — the action, the API client, and the connection 
 Each poll fetches the newest 100 completed searches (the API maximum; the API has no forward
 pagination). If **more than 100** of your searches were to complete inside a single polling
 interval, the overflow beyond the newest 100 would not be emitted. This is the upstream API's
-accepted polling residual and is effectively unreachable in practice — an account runs at
-most three searches at once, so a poll interval can't accumulate 100+ completions. The instant (webhook)
+accepted polling residual and is rare in practice: it needs more than 100 searches to finish
+between two polls, while an account may start at most 20 searches a minute and run at most
+three at once. The instant (webhook)
 trigger removes the ceiling entirely.
 
 ## Develop

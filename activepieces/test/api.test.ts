@@ -157,6 +157,18 @@ describe('startSearch', () => {
 });
 
 describe('listCompletedSearches', () => {
+  it('says a 403 forbidden on reading searches is a missing read permission, not a read-only key', async () => {
+    stubFetch(() => ({
+      status: 403,
+      body: { error: 'forbidden', message: 'This API key does not have the searches:read permission this request needs.' },
+    }));
+
+    const error = await listCompletedSearches(TEST_KEY, {}, 'https://mock.test/api/v1').catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: 'LiveMapLeadsApiError', status: 403, code: 'forbidden' });
+    expect((error as LiveMapLeadsApiError).message).toContain('permission to read your searches');
+    expect((error as LiveMapLeadsApiError).message).not.toContain('read only');
+  });
+
   it('requests status=completed with the default limit and no since on first poll', async () => {
     const requests = stubFetch(() => ({ status: 200, body: SAMPLE_LIST }));
 
