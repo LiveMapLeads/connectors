@@ -47,6 +47,8 @@ trigger removes the ceiling entirely.
 
 ## Develop
 
+Local development uses Node.js 22, with a minimum version of 22.12.
+
 ```bash
 npm install
 npm run typecheck   # tsc (sources + tests)
